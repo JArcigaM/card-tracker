@@ -1,8 +1,9 @@
 const csvInput = document.getElementById("csvInput");
+const searchInput = document.getElementById("searchInput");
 
 // When the file input changes (i.e., when a user selects a CSV file), parse the CSV and add cards to showCards function
 csvInput.addEventListener("change", function (event) {
-    const file = event.target.files[0]
+    const file = event.target.files[0];
     if (!file) return;
     Papa.parse(file, {
         header: true,
