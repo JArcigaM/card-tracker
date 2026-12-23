@@ -1,5 +1,6 @@
 const csvInput = document.getElementById("csvInput");
 const searchInput = document.getElementById("searchInput");
+const errorMessage = document.getElementById("errorMessage");
 
 // When the file input changes (i.e., when a user selects a CSV file), parse the CSV and add cards to showCards function
 csvInput.addEventListener("change", function (event) {
@@ -9,7 +10,21 @@ csvInput.addEventListener("change", function (event) {
         header: true,
         skipEmptyLines: true,
         complete: function (results) {
-            localStorage.setItem("cards", JSON.stringify(results.data));
+            const columns = results.meta.fields;                                       // Get the list of column names PapaParse found
+            const requiredColumns = ["Name", "Set name", "Quantity", "Rarity"];
+            errorMessage.textContent = "";
+
+            if (results.data.length < 1) {                                             // Check that there's at least one card row
+                errorMessage.textContent = "Error not enough cards in collection";                   // If there isn't enough cards then display error message
+                return;
+            }                                            
+            for (let column of requiredColumns){                                       // Check that every required column is in that list
+                if (!columns.includes(column)) {                    
+                    errorMessage.textContent = "Error did not find header name: " + column;            // If incorrect headers displayt error message
+                    return; 
+                } 
+            }
+            localStorage.setItem("cards", JSON.stringify(results.data));               //If everything passed: Save to local storage, show the cards
             showCards(results.data);
         }
     });
