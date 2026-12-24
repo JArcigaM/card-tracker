@@ -5,9 +5,10 @@ This site lets you display and search through your card collection using your Ma
 - CSV Import
 - Search
 - Saving your collection
+- Click a card to see its image
 
 ## How to run
-- Import folder and use Live Server
+- Open the folder on VS Code and use Live Server with the index.html
 
 ## Planned
 - Scryfall Images
