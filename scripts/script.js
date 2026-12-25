@@ -3,7 +3,8 @@ const searchInput = document.getElementById("searchInput");
 const errorMessage = document.getElementById("errorMessage");
 const cardImage = document.getElementById("cardImage");
 const cardImageBack = document.getElementById("cardImageBack");
-
+const loadButton = document.getElementById("loadButton");
+const batchSize = 75;
 
 // When the file input changes (i.e., when a user selects a CSV file), parse the CSV and add cards to showCards function
 csvInput.addEventListener("change", function (event) {
@@ -19,7 +20,7 @@ csvInput.addEventListener("change", function (event) {
 
             if (results.data.length < 1) {                                             // Check that there's at least one card row
                 showError("That file has no cards in it");                   // If there isn't enough cards then display error message
-                return;
+                return;``
             }                                            
             for (let column of requiredColumns){                                       // Check that every required column is in that list
                 if (!columns.includes(column)) {                    
@@ -29,7 +30,8 @@ csvInput.addEventListener("change", function (event) {
             }
             localStorage.setItem("cards", JSON.stringify(results.data));               //If everything passed: Save to local storage, show the cards
             showCards(results.data);
-        }
+            
+        } 
     });
 });
 
@@ -40,6 +42,7 @@ function showCards(cards) {
 
     cards.forEach(function (card) {
         const cardDiv = document.createElement("div");
+        cardDiv.id = "cardDiv";
         cardDiv.onclick = function() {
              showCardImage(card["Scryfall ID"]);
         };
@@ -63,11 +66,14 @@ searchInput.addEventListener("input", function () {
         }  
     });
 });
+
+// Allows the user to click on the name of a card to display it's image pulled from Scryfall's API
 async function showCardImage(scryfallId) {
     try{
-        const response = await fetch("https://api.scryfall.com/cards/"+ scryfallId);
         clearError();
         hideCardImages();
+        const response = await fetch("https://api.scryfall.com/cards/"+ scryfallId);
+
         if (!response.ok){
             const errorData = await response.json();
             showError(errorData.details);
@@ -78,10 +84,15 @@ async function showCardImage(scryfallId) {
         if (!cardData.image_uris){
             cardImage.src = cardData.card_faces[0].image_uris.normal;
             cardImageBack.src = cardData.card_faces[1].image_uris.normal;
+
+            cardImage.alt = cardData.card_faces[0].name;
+            cardImageBack.alt = cardData.card_faces[1].name;
+            
             cardImage.hidden = false;
             cardImageBack.hidden = false;
         } else{
             cardImage.src = cardData.image_uris.normal;
+            cardImage.alt = cardData.name;
             cardImage.hidden = false;
         }
     } catch (error){
@@ -90,16 +101,112 @@ async function showCardImage(scryfallId) {
     }
 }
 
+// Pulls Card Batches Data from Scryfall API
+async function checkBatch(batchIds){
+    try{
+        const batch = batchIds.map(id => ({id: id}));
+        const response = await fetch("https://api.scryfall.com/cards/collection", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ identifiers: batch}),
+        });
+
+        if (!response.ok){
+            const errorData = await response.json();
+            showError(errorData.details);
+            return null;
+        }
+        const batchData = await response.json();
+        return batchData;
+
+    } catch (error){
+        showError("Couldn't reach Scryfall. Check your internet connection.");
+        console.log(error);
+        return null;
+    }
+
+}
+
+// Creates a timed delay
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Grabs the collections card data from Scryfall using the stored card list, checkBatch and getUniqueIds functions.
+loadButton.addEventListener("click", async function () {
+    clearError();
+    const savedCards = localStorage.getItem("cards");
+
+    if(savedCards === null){
+        showError("Import a CSV first");
+        return;
+    }
+    loadButton.disabled = true;
+    const cardCollection = JSON.parse(savedCards);
+    const batches = cardBatches(getUniqueIds(cardCollection), batchSize);
+
+    const foundCards = [];
+    const notFound = [];
+
+    let stoppedEarly = false;
+
+    for (const batch of batches) {
+        const batchData = await checkBatch(batch);
+
+        if (batchData === null){
+            stoppedEarly = true;
+            showError("Scryfall stopped responding partway through. Wait a minute and try again");
+            break;
+        }
+
+        for (const notFoundCard of batchData.not_found) {
+            notFound.push(notFoundCard);
+        }
+
+        for (const foundCard of batchData.data) {
+            foundCards.push(foundCard);
+        }
+        await sleep(600);
+    }
+    if (notFound.length >= 1 && !stoppedEarly){
+        const notFoundCardNames = notFound.map(item => cardCollection.find(card => card["Scryfall ID"] === item.id).Name).join(", ");
+        showError("Couldn't find these cards on Scryfall: " + notFoundCardNames);
+    }
+    console.log(foundCards.length);
+    loadButton.disabled = false;
+
+});
+
+// Takes the CSV card rows and returns an array of unique Scryfall IDs.
+function getUniqueIds(cards){ 
+    const uniqueCards = new Set(cards.map(card => card["Scryfall ID"]));
+    const uniqueCardsArray = Array.from(uniqueCards);
+    return uniqueCardsArray;
+}
+
+// Takes any array and returns an array of smaller arrays. More specifically used for spliting the inputed collection into batches.
+function cardBatches(items, size){
+    const batches = [];
+    for (let i = 0; i < items.length; i += size){
+        batches.push(items.slice(i, i + size));
+    }
+    return batches;
+}
+
+// Takes error message and displays it on site.
 function showError(message){
     errorMessage.textContent = message;
 }
 
+// Clears previous error message
 function clearError(){
     errorMessage.textContent = "";
 }
+
+// Hides previous images
 function hideCardImages(){
-    cardImageBack.hidden = true;
-    cardImage.hidden = true;
+    cardImageBack.hidden;
+    cardImage.hidden;
 }
 
 // On page load, check if there are saved cards in localStorage and display them

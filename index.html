@@ -12,12 +12,13 @@
         <h1>Card Tracker</h1>
         <label for="searchInput">Search for a card:</label>
         <input type="text" id="searchInput" placeholder="Search for a card...">
+        <button id="loadButton">Load Card Data</button>
 
         <label for="csvInput">Import Manabox CSV:</label>
         <input type="file" id="csvInput" accept=".csv">
         <div id="errorMessage"></div>
-        <img id="cardImage" alt="Displayed Card" hidden="true">
-        <img id="cardImageBack" alt="Displayed Cards Backside" hidden="true">
+        <img id="cardImage" hidden="true">
+        <img id="cardImageBack" hidden="true">
         <div id="cardList"></div>
     </body>
 </html>
