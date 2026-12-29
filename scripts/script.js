@@ -132,18 +132,53 @@ async function checkBatch(batchIds){
 // Creates a timed delay
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+// cardCollection: array of CSV rows
+//    row["Scryfall ID"], row.Name, row.Quantity
+//
+// uniqueIds: array of plain ID strings
+//    ["abc", "def", ...]
+//
+// savedData: scryfallData after JSON.parse
+//    savedData.fetchedAt    -> when we saved it
+//    savedData.cards        -> object, the keys are IDs
+//    savedData.cards["abc"] -> { id, name, colors, type, cmc, price, imageFront, imageBack }
 // Grabs the collections card data from Scryfall using the stored card list, checkBatch and getUniqueIds functions.
 loadButton.addEventListener("click", async function () {
     clearError();
-    const savedCards = localStorage.getItem("cards");
-
-    if(savedCards === null){
+    loadButton.disabled = true;
+    const oneDayMS = 24 * 60 * 60 * 1000;
+    const csvCards = localStorage.getItem("cards");
+    const scryfallData = localStorage.getItem("collectionData");
+    
+    // CSV Check
+    if(csvCards === null){
         showError("Import a CSV first");
+        loadButton.disabled = false;
         return;
     }
-    loadButton.disabled = true;
-    const cardCollection = JSON.parse(savedCards);
-    const batches = cardBatches(getUniqueIds(cardCollection), batchSize);
+
+    const cardCollection = JSON.parse(csvCards);
+    const uniqueIds = getUniqueIds(cardCollection);
+    let cardsToKeep = {};          // saved cards we're adding onto
+    let fetchedAt = Date.now();    // the time we'll save
+    let idsToFetch = uniqueIds;    // fetch everything unless we find out otherwise
+
+    if(scryfallData !== null){
+        const savedData = JSON.parse(scryfallData);
+        if (Date.now() - savedData.fetchedAt < oneDayMS){
+            idsToFetch = uniqueIds.filter(function(id){
+                return !savedData.cards[id];
+            });
+            if (idsToFetch.length === 0){
+                console.log("Using previously saved card collection's data");
+                loadButton.disabled = false;
+                return;
+            }
+            cardsToKeep = savedData.cards;
+            fetchedAt = savedData.fetchedAt;
+        }
+    }
+    const batches = cardBatches(idsToFetch, batchSize);
 
     const foundCards = [];
     const notFound = [];
@@ -172,10 +207,32 @@ loadButton.addEventListener("click", async function () {
         const notFoundCardNames = notFound.map(item => cardCollection.find(card => card["Scryfall ID"] === item.id).Name).join(", ");
         showError("Couldn't find these cards on Scryfall: " + notFoundCardNames);
     }
+    if (!stoppedEarly){
+        saveCardData(foundCards, cardsToKeep, fetchedAt);
+    }
     console.log(foundCards.length);
     loadButton.disabled = false;
 
 });
+
+// Save collection data to localStorage.
+function saveCardData(foundCards, cardsToKeep, fetchedAt){
+    foundCards.forEach(function(card){
+        cardsToKeep[card.id] = makeSavedCard(card);
+    });
+    localStorage.setItem("collectionData", JSON.stringify({fetchedAt: fetchedAt, cards: cardsToKeep}));
+}
+function makeSavedCard(card){
+    const savedCard = {id: card.id, name: card.name, colors: card.color_identity, type: card.type_line, cmc: card.cmc, price: card.prices.usd};
+    if(!card.image_uris){
+        savedCard.imageFront =  card.card_faces[0].image_uris.small;
+        savedCard.imageBack = card.card_faces[1].image_uris.small;   
+    } else{
+        savedCard.imageFront = card.image_uris.small;
+        savedCard.imageBack = null;
+    }
+    return savedCard;
+}
 
 // Takes the CSV card rows and returns an array of unique Scryfall IDs.
 function getUniqueIds(cards){ 
