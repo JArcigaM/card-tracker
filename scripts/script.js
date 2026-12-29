@@ -44,16 +44,40 @@ csvInput.addEventListener("change", function (event) {
 // Shows each card from the CSV as its own div inside #cardList
 function showCards(cards) {
     const cardList = document.getElementById("cardList");
+    const cardData = JSON.parse(localStorage.getItem("collectionData"));
     cardList.innerHTML = "";
+    let savedCards = {};
+    if (cardData !== null) {
+        savedCards = cardData.cards;
+    }
 
     cards.forEach(function (card) {
-        const cardDiv = document.createElement("div");
-        cardDiv.id = "cardDiv";
-        cardDiv.onclick = function() {
+        const cardLi = document.createElement("li");
+        cardLi.className = "card";
+        const cardImgFront = document.createElement("img"); 
+        const cardImageBack = document.createElement("img"); 
+        const savedCard = savedCards[card["Scryfall ID"]];
+        const cardDescription = document.createElement("p");
+
+        if (savedCard){
+            cardImgFront.loading = "lazy";
+            cardImageBack.loading = "lazy";
+            cardImgFront.src = savedCard.imageFront;
+            cardImgFront.alt = card.Name;
+            cardList.appendChild(cardLi);
+            cardLi.appendChild(cardImgFront);
+            if(savedCard.imageBack){
+                cardImageBack.src = savedCard.imageBack;
+                cardImageBack.alt = card.Name;
+                cardLi.appendChild(cardImageBack);
+            }
+        }
+        cardList.appendChild(cardLi);
+        cardDescription.textContent = card.Name + " - " + card["Set name"] + " (x" + card.Quantity + ")" + " - " + card.Rarity;
+        cardLi.appendChild(cardDescription);
+        cardLi.onclick = function() {
              showCardImage(card["Scryfall ID"]);
         };
-        cardDiv.textContent = card.Name + " - " + card["Set name"] + " (x" + card.Quantity + ")" + " - " + card.Rarity;
-        cardList.appendChild(cardDiv);
     });
 }
 
@@ -61,7 +85,7 @@ function showCards(cards) {
 searchInput.addEventListener("input", function () {
     const searchTerm = searchInput.value.toLowerCase();
     const cardList = document.getElementById("cardList");
-    const cardItems = cardList.querySelectorAll("div");
+    const cardItems = cardList.querySelectorAll("li");
 
     cardItems.forEach(function (cardDiv) {
         const cardText = cardDiv.textContent.toLowerCase();
@@ -215,6 +239,7 @@ loadButton.addEventListener("click", async function () {
     }
     if (!stoppedEarly){
         saveCardData(foundCards, cardsToKeep, fetchedAt);
+        showCards(cardCollection);
     }
     console.log(foundCards.length);
     loadButton.disabled = false;
@@ -273,8 +298,8 @@ function clearError(){
 
 // Hides previous images
 function hideCardImages(){
-    cardImageBack.hidden;
-    cardImage.hidden;
+    cardImageBack.hidden = true;
+    cardImage.hidden = true;
 }
 
 // On page load, check if there are saved cards in localStorage and display them
