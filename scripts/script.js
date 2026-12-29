@@ -28,7 +28,13 @@ csvInput.addEventListener("change", function (event) {
                     return; 
                 } 
             }
-            localStorage.setItem("cards", JSON.stringify(results.data));               //If everything passed: Save to local storage, show the cards
+            try {
+                localStorage.setItem("cards", JSON.stringify(results.data));               //If everything passed: Save to local storage, show the cards
+            } catch (error) {
+                showError("Your collection is too big to save in this browser");
+                console.log(error);
+                return;
+            }
             showCards(results.data);
             
         } 
@@ -220,7 +226,12 @@ function saveCardData(foundCards, cardsToKeep, fetchedAt){
     foundCards.forEach(function(card){
         cardsToKeep[card.id] = makeSavedCard(card);
     });
-    localStorage.setItem("collectionData", JSON.stringify({fetchedAt: fetchedAt, cards: cardsToKeep}));
+    try {
+        localStorage.setItem("collectionData", JSON.stringify({fetchedAt: fetchedAt, cards: cardsToKeep}));
+    } catch (error) {
+        showError("Your collection is too big to save in this browser");
+        console.log(error);
+    }
 }
 function makeSavedCard(card){
     const savedCard = {id: card.id, name: card.name, colors: card.color_identity, type: card.type_line, cmc: card.cmc, price: card.prices.usd};
