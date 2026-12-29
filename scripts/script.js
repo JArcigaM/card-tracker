@@ -41,7 +41,7 @@ csvInput.addEventListener("change", function (event) {
     });
 });
 
-// Shows each card from the CSV as its own div inside #cardList
+// Shows each card from the CSV as its own Li inside #cardList
 function showCards(cards) {
     const cardList = document.getElementById("cardList");
     const cardData = JSON.parse(localStorage.getItem("collectionData"));
@@ -55,21 +55,20 @@ function showCards(cards) {
         const cardLi = document.createElement("li");
         cardLi.className = "card";
         const cardImgFront = document.createElement("img"); 
-        const cardImageBack = document.createElement("img"); 
         const savedCard = savedCards[card["Scryfall ID"]];
         const cardDescription = document.createElement("p");
 
         if (savedCard){
             cardImgFront.loading = "lazy";
-            cardImageBack.loading = "lazy";
             cardImgFront.src = savedCard.imageFront;
             cardImgFront.alt = card.Name;
-            cardList.appendChild(cardLi);
             cardLi.appendChild(cardImgFront);
             if(savedCard.imageBack){
-                cardImageBack.src = savedCard.imageBack;
-                cardImageBack.alt = card.Name;
-                cardLi.appendChild(cardImageBack);
+                const cardImgBack = document.createElement("img"); 
+                cardImgBack.loading = "lazy";
+                cardImgBack.src = savedCard.imageBack;
+                cardImgBack.alt = card.Name;
+                cardLi.appendChild(cardImgBack);
             }
         }
         cardList.appendChild(cardLi);
@@ -87,12 +86,12 @@ searchInput.addEventListener("input", function () {
     const cardList = document.getElementById("cardList");
     const cardItems = cardList.querySelectorAll("li");
 
-    cardItems.forEach(function (cardDiv) {
-        const cardText = cardDiv.textContent.toLowerCase();
+    cardItems.forEach(function (cardLi) {
+        const cardText = cardLi.textContent.toLowerCase();
         if (cardText.includes(searchTerm)) {
-            cardDiv.style.display = "";
+            cardLi.style.display = "";
         } else {
-            cardDiv.style.display = "none";
+            cardLi.style.display = "none";
         }  
     });
 });
