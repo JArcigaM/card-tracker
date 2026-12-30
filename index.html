@@ -17,8 +17,13 @@
         <label for="csvInput">Import Manabox CSV:</label>
         <input type="file" id="csvInput" accept=".csv">
         <div id="errorMessage"></div>
-        <img id="cardImage" hidden="true">
-        <img id="cardImageBack" hidden="true">
+        <dialog id="closeUp">
+            <img id="cardImage">
+            <img id="cardImageBack" hidden="true">
+            <form method="dialog">
+                <button>Close</button>
+            </form>
+        </dialog>
         <ul id="cardList"></ul>
     </body>
 </html>

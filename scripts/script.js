@@ -4,6 +4,7 @@ const errorMessage = document.getElementById("errorMessage");
 const cardImage = document.getElementById("cardImage");
 const cardImageBack = document.getElementById("cardImageBack");
 const loadButton = document.getElementById("loadButton");
+const closeUp = document.getElementById("closeUp");
 const batchSize = 75;
 
 // When the file input changes (i.e., when a user selects a CSV file), parse the CSV and add cards to showCards function
@@ -75,7 +76,12 @@ function showCards(cards) {
         cardDescription.textContent = card.Name + " - " + card["Set name"] + " (x" + card.Quantity + ")" + " - " + card.Rarity;
         cardLi.appendChild(cardDescription);
         cardLi.onclick = function() {
-             showCardImage(card["Scryfall ID"]);
+            if (!savedCard) {
+                showError("Click Load Card Data to see images");
+                return;
+            }
+            clearError();
+            showCardImage(savedCard);
         };
     });
 }
@@ -97,37 +103,16 @@ searchInput.addEventListener("input", function () {
 });
 
 // Allows the user to click on the name of a card to display it's image pulled from Scryfall's API
-async function showCardImage(scryfallId) {
-    try{
-        clearError();
-        hideCardImages();
-        const response = await fetch("https://api.scryfall.com/cards/"+ scryfallId);
-
-        if (!response.ok){
-            const errorData = await response.json();
-            showError(errorData.details);
-            return;
-        }
-
-        const cardData = await response.json();
-        if (!cardData.image_uris){
-            cardImage.src = cardData.card_faces[0].image_uris.normal;
-            cardImageBack.src = cardData.card_faces[1].image_uris.normal;
-
-            cardImage.alt = cardData.card_faces[0].name;
-            cardImageBack.alt = cardData.card_faces[1].name;
-            
-            cardImage.hidden = false;
-            cardImageBack.hidden = false;
-        } else{
-            cardImage.src = cardData.image_uris.normal;
-            cardImage.alt = cardData.name;
-            cardImage.hidden = false;
-        }
-    } catch (error){
-        showError("Couldn't reach Scryfall. Check your internet connection.");
-        console.log(error);
+function showCardImage(savedCard) {
+    cardImage.src = savedCard.largeFront;
+    cardImage.alt = savedCard.name;
+    cardImageBack.hidden = true;
+    if(savedCard.largeBack){
+        cardImageBack.src = savedCard.largeBack;
+        cardImageBack.alt = savedCard.name;
+        cardImageBack.hidden = false;
     }
+    closeUp.showModal();
 }
 
 // Pulls Card Batches Data from Scryfall API
@@ -262,9 +247,14 @@ function makeSavedCard(card){
     if(!card.image_uris){
         savedCard.imageFront =  card.card_faces[0].image_uris.small;
         savedCard.imageBack = card.card_faces[1].image_uris.small;   
+
+        savedCard.largeFront =  card.card_faces[0].image_uris.normal;
+        savedCard.largeBack = card.card_faces[1].image_uris.normal;  
     } else{
         savedCard.imageFront = card.image_uris.small;
+        savedCard.largeFront = card.image_uris.normal;
         savedCard.imageBack = null;
+        savedCard.largeBack = null;
     }
     return savedCard;
 }
@@ -293,12 +283,6 @@ function showError(message){
 // Clears previous error message
 function clearError(){
     errorMessage.textContent = "";
-}
-
-// Hides previous images
-function hideCardImages(){
-    cardImageBack.hidden = true;
-    cardImage.hidden = true;
 }
 
 // On page load, check if there are saved cards in localStorage and display them
