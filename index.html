@@ -12,6 +12,18 @@
         <h1>Card Tracker</h1>
         <label for="searchInput">Search for a card:</label>
         <input type="text" id="searchInput" placeholder="Search for a card...">
+
+        <select name="filter" id="filterSelect">
+            <option value="All">All</option>
+            <option value="Creature">Creature</option>
+            <option value="Instant">Instant</option>
+            <option value="Sorcery">Sorcery</option>
+            <option value="Artifact">Artifact</option>
+            <option value="Enchantment">Enchantment</option>
+            <option value="Planeswalker">Planeswalker</option>
+            <option value="Land">Land</option>
+        </select>
+        
         <button id="loadButton">Load Card Data</button>
 
         <label for="csvInput">Import Manabox CSV:</label>

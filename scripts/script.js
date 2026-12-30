@@ -5,6 +5,7 @@ const cardImage = document.getElementById("cardImage");
 const cardImageBack = document.getElementById("cardImageBack");
 const loadButton = document.getElementById("loadButton");
 const closeUp = document.getElementById("closeUp");
+const filterSelect = document.getElementById("filterSelect");
 const batchSize = 75;
 
 // When the file input changes (i.e., when a user selects a CSV file), parse the CSV and add cards to showCards function
@@ -42,29 +43,29 @@ csvInput.addEventListener("change", function (event) {
     });
 });
 
-// Shows each card from the CSV as its own Li inside #cardList
+// Shows each card from the inputed as its own Li inside #cardList
 function showCards(cards) {
-    const cardList = document.getElementById("cardList");
-    const cardData = JSON.parse(localStorage.getItem("collectionData"));
-    cardList.innerHTML = "";
-    let savedCards = {};
-    if (cardData !== null) {
-        savedCards = cardData.cards;
-    }
+    const cardList = document.getElementById("cardList"); //HTML Element that the card display will be added onto
+    cardList.innerHTML = ""; // Clears previous displayed list
+    const savedCards = getSavedCards(); // Scryfall info, looked up by ID (object)
 
-    cards.forEach(function (card) {
-        const cardLi = document.createElement("li");
-        cardLi.className = "card";
-        const cardImgFront = document.createElement("img"); 
-        const savedCard = savedCards[card["Scryfall ID"]];
-        const cardDescription = document.createElement("p");
 
+    cards.forEach(function (card) { // Goes through every card in the cardlist that was submitted.
+        const cardLi = document.createElement("li"); // A List element for the current card
+        cardLi.className = "card"; // Adds a class name to the element for CSS purposes
+        const cardImgFront = document.createElement("img"); // A Image element to display the cards face
+        const savedCard = savedCards[card["Scryfall ID"]]; // Looks up the current cards, scryfall data from the save cards local storage.
+        const cardDescription = document.createElement("p"); // A paragraph element for adding a cards name
+
+        // If the card was found in the local storage, save its details like image links for front/back, name, and quanity.
         if (savedCard){
-            cardImgFront.loading = "lazy";
-            cardImgFront.src = savedCard.imageFront;
-            cardImgFront.alt = card.Name;
-            cardLi.appendChild(cardImgFront);
-            if(savedCard.imageBack){
+            cardImgFront.loading = "lazy";  
+            cardImgFront.src = savedCard.imageFront; // Adds the saved image link to the front image elements source
+            cardImgFront.alt = card.Name; // If the image doens't load, it lists its name instead.
+            cardLi.appendChild(cardImgFront); // Adds the image to the cards Li element
+
+            // If a card is double sided, saved the cards second image as well. 
+            if(savedCard.imageBack){ 
                 const cardImgBack = document.createElement("img"); 
                 cardImgBack.loading = "lazy";
                 cardImgBack.src = savedCard.imageBack;
@@ -72,16 +73,19 @@ function showCards(cards) {
                 cardLi.appendChild(cardImgBack);
             }
         }
-        cardList.appendChild(cardLi);
+        cardList.appendChild(cardLi); // Adds the current card to the list as a new line
         cardDescription.textContent = card.Name + " - " + card["Set name"] + " (x" + card.Quantity + ")" + " - " + card.Rarity;
-        cardLi.appendChild(cardDescription);
+        cardLi.appendChild(cardDescription); // Adds the cards description into the cards Li
+
+        // Adds a on click function, that allows you to view the image/s closer
         cardLi.onclick = function() {
+            // If the card has no saved data, load the cards data into storage from Scryfall.
             if (!savedCard) {
                 showError("Click Load Card Data to see images");
                 return;
             }
             clearError();
-            showCardImage(savedCard);
+            showCardImage(savedCard); // Displays the card as a dialogue pop up.
         };
     });
 }
@@ -100,6 +104,32 @@ searchInput.addEventListener("input", function () {
             cardLi.style.display = "none";
         }  
     });
+});
+
+// When the type dropdown changes, show only the cards of that type
+filterSelect.addEventListener("change", function () {
+    const filterType = filterSelect.value; // the chosen option, like "Creature"
+    const csvRows = JSON.parse(localStorage.getItem("cards")); // the cards I own (array)
+    const savedCards = getSavedCards();  // Scryfall info, looked up by ID (object)
+
+    // Nothing imported yet, so there's nothing to filter
+    if (csvRows === null) return;
+
+    // "All" means no filter, so show every card I own
+    if(filterType === "All"){
+        showCards(csvRows);
+        return;
+    }
+
+    // Go through each card I own: true keeps it, false drops it
+    const filteredRows = csvRows.filter(function (card) {
+        const savedCard = savedCards[card["Scryfall ID"]]; // this card's Scryfall info
+        if (!savedCard) return false; // no info, so we don't know its type
+        return savedCard.type.includes(filterType); // keep it if the type matches
+    });
+    // Redraw the page with only the cards we kept
+    showCards(filteredRows);
+
 });
 
 // Allows the user to click on the name of a card to display it's image pulled from Scryfall's API
@@ -283,6 +313,13 @@ function showError(message){
 // Clears previous error message
 function clearError(){
     errorMessage.textContent = "";
+}
+
+// Returns the saved Scryfall cards, or an empty object if there are none
+function getSavedCards() {
+    const cardData = JSON.parse(localStorage.getItem("collectionData"));
+    if (cardData === null) return {};
+    return cardData.cards;
 }
 
 // On page load, check if there are saved cards in localStorage and display them
