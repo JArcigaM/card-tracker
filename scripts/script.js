@@ -37,14 +37,21 @@ csvInput.addEventListener("change", function (event) {
                     return; 
                 } 
             }
+            const csvRows = results.data.map(card => ({
+                "Name": card.Name,
+                "Set name": card["Set name"],
+                "Quantity": card.Quantity,
+                "Rarity": card.Rarity,
+                "Scryfall ID": card["Scryfall ID"]
+            }))
             try {
-                localStorage.setItem("cards", JSON.stringify(results.data));               //If everything passed: Save to local storage, show the cards
+                localStorage.setItem("cards", JSON.stringify(csvRows));               //If everything passed: Save to local storage, show the cards
             } catch (error) {
                 showError("Your collection is too big to save in this browser");
                 console.log(error);
                 return;
             }
-            showCards(results.data);
+            showCards(csvRows);
             
         } 
     });
@@ -139,11 +146,11 @@ function applyFilters() {
 
 // Allows the user to click on the name of a card to display it's image pulled from Scryfall's API
 function showCardImage(savedCard) {
-    cardImage.src = savedCard.largeFront;
+    cardImage.src = savedCard.imageFront.replace("/small/", "/normal/");
     cardImage.alt = savedCard.name;
     cardImageBack.hidden = true;
     if(savedCard.largeBack){
-        cardImageBack.src = savedCard.largeBack;
+        cardImageBack.src = savedCard.imageBack.replace("/small/", "/normal/");
         cardImageBack.alt = savedCard.name;
         cardImageBack.hidden = false;
     }
@@ -281,15 +288,10 @@ function makeSavedCard(card){
     const savedCard = {id: card.id, name: card.name, colors: card.color_identity, type: card.type_line, cmc: card.cmc, price: card.prices.usd};
     if(!card.image_uris){
         savedCard.imageFront =  card.card_faces[0].image_uris.small;
-        savedCard.imageBack = card.card_faces[1].image_uris.small;   
-
-        savedCard.largeFront =  card.card_faces[0].image_uris.normal;
-        savedCard.largeBack = card.card_faces[1].image_uris.normal;  
+        savedCard.imageBack = card.card_faces[1].image_uris.small;    
     } else{
         savedCard.imageFront = card.image_uris.small;
-        savedCard.largeFront = card.image_uris.normal;
         savedCard.imageBack = null;
-        savedCard.largeBack = null;
     }
     return savedCard;
 }
