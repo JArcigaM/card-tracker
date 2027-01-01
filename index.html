@@ -13,7 +13,7 @@
         <label for="searchInput">Search for a card:</label>
         <input type="text" id="searchInput" placeholder="Search for a card...">
 
-        <select name="filter" id="filterSelect">
+        <select id="filterSelect">
             <option value="All">All</option>
             <option value="Creature">Creature</option>
             <option value="Instant">Instant</option>
@@ -23,7 +23,27 @@
             <option value="Planeswalker">Planeswalker</option>
             <option value="Land">Land</option>
         </select>
-        
+        <select id="colorSelect">
+            <option value="All">All</option>
+            <option value="W">White</option>
+            <option value="U">Blue</option>
+            <option value="B">Black</option>
+            <option value="R">Red</option>
+            <option value="G">Green</option>
+        </select>
+
+        <select id="cmcSelect">
+            <option value="All">All</option>
+            <option value="0">Zero</option>
+            <option value="1">One</option>
+            <option value="2">Two</option>
+            <option value="3">Three</option>
+            <option value="4">Four</option>
+            <option value="5">Five</option>
+            <option value="6">Six</option>
+            <option value="7">Seven or More</option>
+        </select>
+
         <button id="loadButton">Load Card Data</button>
 
         <label for="csvInput">Import Manabox CSV:</label>

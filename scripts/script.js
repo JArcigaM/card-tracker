@@ -6,8 +6,13 @@ const cardImageBack = document.getElementById("cardImageBack");
 const loadButton = document.getElementById("loadButton");
 const closeUp = document.getElementById("closeUp");
 const filterSelect = document.getElementById("filterSelect");
+const colorSelect = document.getElementById("colorSelect");
+const cmcSelect = document.getElementById("cmcSelect");
+
 searchInput.addEventListener("input", applyFilters);
 filterSelect.addEventListener("change", applyFilters);
+colorSelect.addEventListener("change", applyFilters);
+cmcSelect.addEventListener("change", applyFilters);
 const batchSize = 75;
 
 // When the file input changes (i.e., when a user selects a CSV file), parse the CSV and add cards to showCards function
@@ -96,6 +101,8 @@ function showCards(cards) {
 function applyFilters() {
     const searchTerm = searchInput.value.toLowerCase();
     const filterType = filterSelect.value; // the chosen option, like "Creature"
+    const colorType = colorSelect.value; // the chosen color to filter by like "U" for blue
+    const filterMana = cmcSelect.value; // The cards CMC or Converted Mana Cost
     const csvRows = JSON.parse(localStorage.getItem("cards")); // the cards I own (array)
     const savedCards = getSavedCards();  // Scryfall info, looked up by ID (object)
 
@@ -105,11 +112,26 @@ function applyFilters() {
     // Go through each card I own: true keeps it, false drops it
     const filteredRows = csvRows.filter(function (card) {
         if(!card.Name.toLowerCase().includes(searchTerm)) return false;
-        if(filterType === "All") return true;
+        if(filterType === "All" && colorType === "All" && filterMana === "All") return true;
 
         const savedCard = savedCards[card["Scryfall ID"]]; // this card's Scryfall info
         if (!savedCard) return false; // no info, so we don't know its type
-        return savedCard.type.includes(filterType); // keep it if the type matches
+
+        // Drop the card if a type is picked and it doesn't match
+        if (filterType !== "All" && !savedCard.type.includes(filterType)) return false;
+        
+        // Drop the card if a color is picked and it doesn't match
+        if (colorType !== "All" && !savedCard.colors.includes(colorType)) return false;
+
+        // If the mana filter isn't set to All then convert its value to a number.
+        if(filterMana !== "All"){
+            const mana = Number(filterMana);
+            if (mana === 7 && savedCard.cmc < 7) return false; //Checks for the 7 or more value then removes anything under 7 cost.
+            if (mana < 7 && mana !== savedCard.cmc) return false; // Removes any card that isn't the exact CMC
+            if (savedCard.cmc === 0 && savedCard.type.includes("Land")) return false; // Removes lands when searching by 0 cost
+        }
+        // Card passed every check, so keep it
+        return true;
     });
     // Redraw the page with only the cards we kept
     showCards(filteredRows);
