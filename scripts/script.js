@@ -8,11 +8,13 @@ const closeUp = document.getElementById("closeUp");
 const filterSelect = document.getElementById("filterSelect");
 const colorSelect = document.getElementById("colorSelect");
 const cmcSelect = document.getElementById("cmcSelect");
+const binderSelect = document.getElementById("binderSelect");
 
 searchInput.addEventListener("input", applyFilters);
 filterSelect.addEventListener("change", applyFilters);
 colorSelect.addEventListener("change", applyFilters);
 cmcSelect.addEventListener("change", applyFilters);
+binderSelect.addEventListener("change", applyFilters);
 const batchSize = 75;
 
 // When the file input changes (i.e., when a user selects a CSV file), parse the CSV and add cards to showCards function
@@ -42,7 +44,8 @@ csvInput.addEventListener("change", function (event) {
                 "Set name": card["Set name"],
                 "Quantity": card.Quantity,
                 "Rarity": card.Rarity,
-                "Scryfall ID": card["Scryfall ID"]
+                "Scryfall ID": card["Scryfall ID"],
+                "Binder Name": card["Binder Name"]
             }))
             try {
                 localStorage.setItem("cards", JSON.stringify(csvRows));               //If everything passed: Save to local storage, show the cards
@@ -51,6 +54,7 @@ csvInput.addEventListener("change", function (event) {
                 console.log(error);
                 return;
             }
+            buildBinderOptions(csvRows); // Fills the binder filter
             showCards(csvRows);
             
         } 
@@ -110,6 +114,7 @@ function applyFilters() {
     const filterType = filterSelect.value; // the chosen option, like "Creature"
     const colorType = colorSelect.value; // the chosen color to filter by like "U" for blue
     const filterMana = cmcSelect.value; // The cards CMC or Converted Mana Cost
+    const binderName = binderSelect.value;
     const csvRows = JSON.parse(localStorage.getItem("cards")); // the cards I own (array)
     const savedCards = getSavedCards();  // Scryfall info, looked up by ID (object)
 
@@ -119,6 +124,7 @@ function applyFilters() {
     // Go through each card I own: true keeps it, false drops it
     const filteredRows = csvRows.filter(function (card) {
         if(!card.Name.toLowerCase().includes(searchTerm)) return false;
+        if(binderName !== "All" && card["Binder Name"] !== binderName) return false;
         if(filterType === "All" && colorType === "All" && filterMana === "All") return true;
 
         const savedCard = savedCards[card["Scryfall ID"]]; // this card's Scryfall info
@@ -149,12 +155,27 @@ function showCardImage(savedCard) {
     cardImage.src = savedCard.imageFront.replace("/small/", "/normal/");
     cardImage.alt = savedCard.name;
     cardImageBack.hidden = true;
-    if(savedCard.largeBack){
+    if(savedCard.imageBack){
         cardImageBack.src = savedCard.imageBack.replace("/small/", "/normal/");
         cardImageBack.alt = savedCard.name;
         cardImageBack.hidden = false;
     }
     closeUp.showModal();
+}
+
+// Creates binder filter options based off binder names inside Manabox CSV
+function buildBinderOptions(csvRows){
+    binderSelect.length = 1; // Resets the options besides the "All" option
+    const uniqueBinders = new Set(csvRows.map(card => card["Binder Name"])); // Pulls unique binder names
+    const uniqueBindersArray = Array.from(uniqueBinders).sort(); 
+
+    // Creates the option with given name and value. Then appends it to the binder filter selector
+    uniqueBindersArray.forEach(binder => {
+        const newBinder = document.createElement("option");
+        newBinder.value = binder;
+        newBinder.textContent = binder;
+        binderSelect.appendChild(newBinder);
+    });
 }
 
 // Pulls Card Batches Data from Scryfall API
@@ -329,8 +350,9 @@ function getSavedCards() {
     return cardData.cards;
 }
 
-// On page load, check if there are saved cards in localStorage and display them
+// On page load, check if there are saved cards in localStorage and display them. As well as fills the binder filter
 const csvCards = localStorage.getItem("cards");
 if (csvCards !== null) {
+    buildBinderOptions(JSON.parse(csvCards));
     showCards(JSON.parse(csvCards));
 }
