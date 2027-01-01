@@ -9,12 +9,14 @@ const filterSelect = document.getElementById("filterSelect");
 const colorSelect = document.getElementById("colorSelect");
 const cmcSelect = document.getElementById("cmcSelect");
 const binderSelect = document.getElementById("binderSelect");
+const raritySelect = document.getElementById("raritySelect");
 
 searchInput.addEventListener("input", applyFilters);
 filterSelect.addEventListener("change", applyFilters);
 colorSelect.addEventListener("change", applyFilters);
 cmcSelect.addEventListener("change", applyFilters);
 binderSelect.addEventListener("change", applyFilters);
+raritySelect.addEventListener("change", applyFilters);
 const batchSize = 75;
 
 // When the file input changes (i.e., when a user selects a CSV file), parse the CSV and add cards to showCards function
@@ -46,7 +48,7 @@ csvInput.addEventListener("change", function (event) {
                 "Rarity": card.Rarity,
                 "Scryfall ID": card["Scryfall ID"],
                 "Binder Name": card["Binder Name"]
-            }))
+            }));
             try {
                 localStorage.setItem("cards", JSON.stringify(csvRows));               //If everything passed: Save to local storage, show the cards
             } catch (error) {
@@ -55,7 +57,7 @@ csvInput.addEventListener("change", function (event) {
                 return;
             }
             buildBinderOptions(csvRows); // Fills the binder filter
-            showCards(csvRows);
+            applyFilters();
             
         } 
     });
@@ -92,7 +94,7 @@ function showCards(cards) {
             }
         }
         cardList.appendChild(cardLi); // Adds the current card to the list as a new line
-        cardDescription.textContent = card.Name + " - " + card["Set name"] + " (x" + card.Quantity + ")" + " - " + card.Rarity;
+        cardDescription.textContent = card.Name + " - " + card["Set name"] + " (x" + card.Quantity + ")" + " - Binder: " + card["Binder Name"];
         cardLi.appendChild(cardDescription); // Adds the cards description into the cards Li
 
         // Adds a on click function, that allows you to view the image/s closer
@@ -115,6 +117,7 @@ function applyFilters() {
     const colorType = colorSelect.value; // the chosen color to filter by like "U" for blue
     const filterMana = cmcSelect.value; // The cards CMC or Converted Mana Cost
     const binderName = binderSelect.value;
+    const rarity = raritySelect.value;
     const csvRows = JSON.parse(localStorage.getItem("cards")); // the cards I own (array)
     const savedCards = getSavedCards();  // Scryfall info, looked up by ID (object)
 
@@ -125,7 +128,7 @@ function applyFilters() {
     const filteredRows = csvRows.filter(function (card) {
         if(!card.Name.toLowerCase().includes(searchTerm)) return false;
         if(binderName !== "All" && card["Binder Name"] !== binderName) return false;
-        if(filterType === "All" && colorType === "All" && filterMana === "All") return true;
+        if(filterType === "All" && colorType === "All" && filterMana === "All" && rarity === "All") return true;
 
         const savedCard = savedCards[card["Scryfall ID"]]; // this card's Scryfall info
         if (!savedCard) return false; // no info, so we don't know its type
@@ -135,6 +138,9 @@ function applyFilters() {
         
         // Drop the card if a color is picked and it doesn't match
         if (colorType !== "All" && !savedCard.colors.includes(colorType)) return false;
+
+
+        if (rarity !== "All" && card.Rarity !== rarity) return false;
 
         // If the mana filter isn't set to All then convert its value to a number.
         if(filterMana !== "All"){
