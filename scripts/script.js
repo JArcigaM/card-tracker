@@ -6,6 +6,8 @@ const cardImageBack = document.getElementById("cardImageBack");
 const loadButton = document.getElementById("loadButton");
 const closeUp = document.getElementById("closeUp");
 const filterSelect = document.getElementById("filterSelect");
+searchInput.addEventListener("input", applyFilters);
+filterSelect.addEventListener("change", applyFilters);
 const batchSize = 75;
 
 // When the file input changes (i.e., when a user selects a CSV file), parse the CSV and add cards to showCards function
@@ -90,24 +92,9 @@ function showCards(cards) {
     });
 }
 
-// Search functionality that filters the displayed cards based on the search input
-searchInput.addEventListener("input", function () {
-    const searchTerm = searchInput.value.toLowerCase();
-    const cardList = document.getElementById("cardList");
-    const cardItems = cardList.querySelectorAll("li");
-
-    cardItems.forEach(function (cardLi) {
-        const cardText = cardLi.textContent.toLowerCase();
-        if (cardText.includes(searchTerm)) {
-            cardLi.style.display = "";
-        } else {
-            cardLi.style.display = "none";
-        }  
-    });
-});
-
 // When the type dropdown changes, show only the cards of that type
-filterSelect.addEventListener("change", function () {
+function applyFilters() {
+    const searchTerm = searchInput.value.toLowerCase();
     const filterType = filterSelect.value; // the chosen option, like "Creature"
     const csvRows = JSON.parse(localStorage.getItem("cards")); // the cards I own (array)
     const savedCards = getSavedCards();  // Scryfall info, looked up by ID (object)
@@ -115,22 +102,18 @@ filterSelect.addEventListener("change", function () {
     // Nothing imported yet, so there's nothing to filter
     if (csvRows === null) return;
 
-    // "All" means no filter, so show every card I own
-    if(filterType === "All"){
-        showCards(csvRows);
-        return;
-    }
-
     // Go through each card I own: true keeps it, false drops it
     const filteredRows = csvRows.filter(function (card) {
+        if(!card.Name.toLowerCase().includes(searchTerm)) return false;
+        if(filterType === "All") return true;
+
         const savedCard = savedCards[card["Scryfall ID"]]; // this card's Scryfall info
         if (!savedCard) return false; // no info, so we don't know its type
         return savedCard.type.includes(filterType); // keep it if the type matches
     });
     // Redraw the page with only the cards we kept
     showCards(filteredRows);
-
-});
+}
 
 // Allows the user to click on the name of a card to display it's image pulled from Scryfall's API
 function showCardImage(savedCard) {
@@ -253,7 +236,7 @@ loadButton.addEventListener("click", async function () {
     }
     if (!stoppedEarly){
         saveCardData(foundCards, cardsToKeep, fetchedAt);
-        showCards(cardCollection);
+        applyFilters();
     }
     console.log(foundCards.length);
     loadButton.disabled = false;
@@ -323,7 +306,7 @@ function getSavedCards() {
 }
 
 // On page load, check if there are saved cards in localStorage and display them
-const savedCards = localStorage.getItem("cards");
-if (savedCards !== null) {
-    showCards(JSON.parse(savedCards));
+const csvCards = localStorage.getItem("cards");
+if (csvCards !== null) {
+    showCards(JSON.parse(csvCards));
 }
